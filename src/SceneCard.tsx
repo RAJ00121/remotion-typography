@@ -5,6 +5,8 @@ import {
   useCurrentFrame,
   useVideoConfig,
   random,
+  Img,
+  staticFile,
 } from "remotion";
 import { LyricScene } from "./lyricsData";
 
@@ -16,19 +18,18 @@ export const SceneCard: React.FC<SceneCardProps> = ({ scene }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
 
-  // Natural physics spring easing for entry
-  const entrySpring = spring({
+  // Snappy Alight Motion Exponential Elastic Spring
+  const punchSpring = spring({
     frame,
     fps,
     config: {
-      damping: 12,
-      mass: 0.4,
-      stiffness: 220,
+      damping: 10,
+      mass: 0.35,
+      stiffness: 300,
     },
   });
 
-  // Outro transition curve
-  const outroDuration = 12;
+  const outroDuration = 10;
   const outroStart = Math.max(0, scene.durationInFrames - outroDuration);
   const outroProgress = interpolate(
     frame,
@@ -37,79 +38,27 @@ export const SceneCard: React.FC<SceneCardProps> = ({ scene }) => {
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
-  // Variant-specific Camera & Zoom Dynamics
-  const isGlitch = scene.styleVariant === "glitch-split";
-  const isNeon = scene.styleVariant === "neon-blur";
-  const isVortex = scene.styleVariant === "star-vortex";
-  const isFlash = scene.styleVariant === "flash-cut";
-  const isHyper = scene.styleVariant === "hyper-shake";
-  const isKinetic = scene.styleVariant === "kinetic-zoom";
+  // Alight Motion Signature Zoom Pulse & Directional Shake
+  const isBeatDrop = frame < 8;
+  const shakeAmp = isBeatDrop ? 18 : 2.5;
+  const shakeX = (random(`shk-x-${frame}`) - 0.5) * shakeAmp;
+  const shakeY = (random(`shk-y-${frame}`) - 0.5) * shakeAmp;
 
-  // Flash cut strobe effect
-  const flashStrobe = isFlash && frame < 6 ? (frame % 2 === 0 ? 1 : 0.2) : 1;
-  const flashBg = isFlash && frame < 3 ? "#ffffff" : null;
+  // 3D Motion Drift
+  const rotateZ = interpolate(punchSpring, [0, 1], [-10, 0]) + Math.sin(frame / 14) * 2;
+  const scale = interpolate(punchSpring, [0, 1], [0.45, 1]) * interpolate(frame, [0, scene.durationInFrames], [1, 1.22]) * interpolate(outroProgress, [0, 1], [1, 1.45]);
 
-  // Camera Shake & Impulse
-  const isHeavyImpact = isHyper || (frame < 10) || (frame > outroStart - 4);
-  const shakeBase = isHeavyImpact ? (isHyper ? 22 : 12) : 2.5;
-  const shakeX = (random(`shk-x-${frame}`) - 0.5) * shakeBase;
-  const shakeY = (random(`shk-y-${frame}`) - 0.5) * shakeBase;
+  // RGB Split / Chromatic Aberration
+  const chromaticOffset = isBeatDrop ? 12 : Math.sin(frame / 4) * 3.5;
 
-  // 3D Gyroscope Handheld Drift
-  const camRotateX = Math.sin(frame / 20) * (isVortex ? 16 : 8);
-  const camRotateY = Math.cos(frame / 24) * (isVortex ? 22 : 10);
-  const camRotateZ = interpolate(entrySpring, [0, 1], [isGlitch ? -12 : -6, 0]) + Math.sin(frame / 16) * 2;
+  // Film Strobe / Flash Cut
+  const flashOpacity = frame < 4 ? 0.75 : 0;
 
-  // Scale & Depth
-  const introScale = interpolate(entrySpring, [0, 1], [isKinetic ? 0.3 : 0.65, 1]);
-  const continuousZoom = interpolate(frame, [0, scene.durationInFrames], [1, isVortex ? 1.45 : 1.2]);
-  const outroZoom = interpolate(outroProgress, [0, 1], [1, 1.5]);
-  const totalScale = introScale * continuousZoom * outroZoom;
-
-  // Chromatic shift calculation
-  const chromaticShift = (isGlitch || isHeavyImpact)
-    ? (interpolate(Math.sin(frame * 1.5), [-1, 1], [-8, 8]) + (random(`chr-${frame}`) - 0.5) * 6)
-    : interpolate(Math.sin(frame / 6), [-1, 1], [-3, 3]);
-
-  // Optical Blur calculation
-  const opticalBlur = isNeon
-    ? interpolate(entrySpring, [0, 1], [24, 0])
-    : interpolate(entrySpring, [0, 1], [10, 0]);
-
-  // Overall Layer Opacity
-  const sceneOpacity = interpolate(
-    frame,
-    [0, 5, outroStart, scene.durationInFrames],
-    [0, 1, 1, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-
-  // Audio Equalizer Spectrum simulation (18 bars)
-  const eqBars = Array.from({ length: 18 }).map((_, i) => {
-    const freq = Math.sin(frame * 0.35 + i * 0.7) * 0.5 + 0.5;
-    const barHeight = 15 + freq * (isHeavyImpact ? 85 : 55);
-    return { id: i, height: barHeight };
+  // Audio Equalizer Waveform Simulation
+  const eqBars = Array.from({ length: 16 }).map((_, i) => {
+    const h = 12 + Math.abs(Math.sin(frame * 0.3 + i * 0.5)) * (isBeatDrop ? 70 : 45);
+    return { id: i, h };
   });
-
-  // Background Starfield / Particle Vortex
-  const stars = Array.from({ length: 32 }).map((_, i) => {
-    const angle = (i / 32) * Math.PI * 2 + (isVortex ? frame * 0.05 : 0);
-    const radius = 100 + (i * 28 + (frame * (isVortex ? 12 : 2))) % (width * 0.85);
-    const x = width / 2 + Math.cos(angle) * radius;
-    const y = height / 2 + Math.sin(angle) * radius;
-    const size = 1.5 + (radius / (width * 0.85)) * 4.5;
-    const glow = 0.3 + 0.7 * Math.sin(frame * 0.2 + i);
-    return { id: i, x, y, size, glow };
-  });
-
-  // Background Theme Gradient based on Accent
-  const bgGradient = flashBg
-    ? flashBg
-    : isNeon
-    ? `radial-gradient(circle at 50% 50%, ${scene.accentColor}25 0%, #060411 60%, #010005 100%)`
-    : isGlitch
-    ? `radial-gradient(ellipse at 50% 40%, #15002a 0%, #05000c 65%, #000000 100%)`
-    : `radial-gradient(circle at 50% 45%, #0d0a21 0%, #030209 65%, #000000 100%)`;
 
   return (
     <div
@@ -117,285 +66,223 @@ export const SceneCard: React.FC<SceneCardProps> = ({ scene }) => {
         width,
         height,
         position: "relative",
-        background: bgGradient,
+        backgroundColor: "#030206",
         overflow: "hidden",
-        perspective: 1200,
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
         alignItems: "center",
-        fontFamily: "'Inter', 'Montserrat', -apple-system, sans-serif",
+        fontFamily: "'Inter', -apple-system, sans-serif",
       }}
     >
-      {/* Dynamic Ambient Glow Nebula */}
+      {/* Background Anime Sky Texture with Zoom */}
       <div
         style={{
           position: "absolute",
-          width: 950,
-          height: 950,
+          inset: -60,
+          transform: `scale(${1.15 + (frame / scene.durationInFrames) * 0.15})`,
+          filter: "brightness(0.35) contrast(1.3) blur(2px)",
+        }}
+      >
+        <Img src={staticFile("bg_stars.jpg")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </div>
+
+      {/* Atmospheric Radial Color Wash */}
+      <div
+        style={{
+          position: "absolute",
+          width: 850,
+          height: 850,
           borderRadius: "50%",
-          background: `radial-gradient(circle, ${scene.accentColor}38 0%, #6366f118 45%, transparent 75%)`,
-          filter: `blur(${80 + Math.sin(frame / 15) * 20}px)`,
-          transform: `scale(${1.1 + Math.sin(frame / 22) * 0.2}) rotate(${frame * 0.3}deg)`,
+          background: `radial-gradient(circle, ${scene.accentColor}35 0%, transparent 70%)`,
+          filter: "blur(90px)",
           pointerEvents: "none",
         }}
       />
 
-      {/* Floating Ethereal Particles / Celestial Vortex */}
-      {stars.map((star) => (
-        <div
-          key={star.id}
-          style={{
-            position: "absolute",
-            left: star.x,
-            top: star.y,
-            width: star.size,
-            height: star.size,
-            borderRadius: "50%",
-            backgroundColor: "#ffffff",
-            opacity: star.glow,
-            boxShadow: `0 0 10px ${scene.accentColor}, 0 0 20px #ffffff`,
-          }}
-        />
-      ))}
-
-      {/* Subtle Film Grain / Scanline Grid */}
+      {/* Retro VHS Scanlines */}
       <div
         style={{
           position: "absolute",
           inset: 0,
           backgroundImage:
-            "repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 3px)",
+            "repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px)",
           pointerEvents: "none",
-          opacity: 0.6,
-          zIndex: 20,
+          opacity: 0.65,
+          zIndex: 30,
         }}
       />
 
-      {/* High-End Vignette Rim */}
+      {/* Vignette Border */}
       <div
         style={{
           position: "absolute",
           inset: 0,
-          background: "radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,0.85) 100%)",
+          background: "radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.9) 100%)",
           pointerEvents: "none",
-          zIndex: 15,
+          zIndex: 25,
         }}
       />
 
-      {/* Modern Editorial HUD Header */}
+      {/* White Beat Flash */}
+      {flashOpacity > 0 && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: "#ffffff",
+            opacity: flashOpacity,
+            zIndex: 40,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {/* Top HUD: Anime Season Watermark */}
       <div
         style={{
           position: "absolute",
-          top: 60,
+          top: 64,
           left: 60,
           right: 60,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          zIndex: 30,
-          opacity: 0.75,
+          zIndex: 35,
           fontSize: 16,
           fontWeight: 700,
-          letterSpacing: "0.25em",
+          letterSpacing: "0.2em",
           color: "rgba(255, 255, 255, 0.6)",
-          textTransform: "uppercase",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              backgroundColor: "#ef4444",
-              boxShadow: "0 0 10px #ef4444",
-            }}
-          />
-          <span>REC // {scene.styleVariant.toUpperCase()}</span>
-        </div>
-        <div>{Math.floor(frame / fps).toString().padStart(2, "0")}:{(frame % fps).toString().padStart(2, "0")} FPS:30</div>
+        <span style={{ color: scene.accentColor }}>✦ {scene.subText} ✦</span>
+        <span style={{ fontFamily: "monospace", fontSize: 13, color: "#94a3b8" }}>
+          REC [00:{Math.floor(frame / fps).toString().padStart(2, "0")}]
+        </span>
       </div>
 
-      {/* 3D Kinetic Text Stage */}
+      {/* Central 3D Typography Stage */}
       <div
         style={{
           position: "relative",
-          zIndex: 10,
-          transform: `translate3d(${shakeX}px, ${shakeY}px, 0) rotateX(${camRotateX}deg) rotateY(${camRotateY}deg) rotateZ(${camRotateZ}deg) scale(${totalScale})`,
-          opacity: sceneOpacity * flashStrobe,
-          filter: `blur(${opticalBlur}px)`,
+          zIndex: 20,
+          transform: `translate3d(${shakeX}px, ${shakeY}px, 0) scale(${scale}) rotateZ(${rotateZ}deg)`,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
           textAlign: "center",
           padding: "0 40px",
-          transformStyle: "preserve-3d",
         }}
       >
-        {/* Editorial Sub-Pill Badge */}
-        {scene.subText && (
-          <div
-            style={{
-              padding: "9px 26px",
-              borderRadius: "999px",
-              background: "rgba(255, 255, 255, 0.06)",
-              backdropFilter: "blur(16px)",
-              border: `1px solid ${scene.accentColor}50`,
-              fontSize: 20,
-              fontWeight: 800,
-              letterSpacing: "0.35em",
-              color: scene.accentColor,
-              textTransform: "uppercase",
-              marginBottom: 42,
-              boxShadow: `0 0 35px ${scene.accentColor}33`,
-              opacity: interpolate(frame, [0, 8], [0, 1]),
-            }}
-          >
-            ✦ {scene.subText} ✦
-          </div>
-        )}
+        {/* Japanese Subtitle Kana Header */}
+        <div
+          style={{
+            fontSize: 24,
+            fontWeight: 800,
+            letterSpacing: "0.3em",
+            color: "rgba(255, 255, 255, 0.8)",
+            marginBottom: 20,
+            textShadow: `0 0 15px ${scene.accentColor}`,
+          }}
+        >
+          {scene.japaneseText}
+        </div>
 
-        {/* Word Matrix with Staggered Letter Physics */}
+        {/* Word Matrix with Alight Motion Stagger Pop */}
         <div
           style={{
             display: "flex",
             flexWrap: "wrap",
             justifyContent: "center",
             alignItems: "center",
-            gap: "22px 32px",
-            maxWidth: 1020,
-            transformStyle: "preserve-3d",
+            gap: "18px 26px",
+            maxWidth: 1000,
           }}
         >
-          {scene.words.map((word, wordIdx) => {
+          {scene.words.map((word, wIdx) => {
             const isWordActive = frame >= word.startFrame;
-            const wordDelayFrame = Math.max(0, frame - word.startFrame);
-            const wordSpring = spring({
-              frame: wordDelayFrame,
+            const wSpring = spring({
+              frame: Math.max(0, frame - word.startFrame),
               fps,
-              config: { damping: 11, mass: 0.35, stiffness: 280 },
+              config: { damping: 9, mass: 0.28, stiffness: 350 },
             });
 
-            const wordScale = isWordActive
-              ? interpolate(wordSpring, [0, 1], [0.15, word.highlight ? 1.25 : 1.05])
+            const wScale = isWordActive
+              ? interpolate(wSpring, [0, 1], [0.2, word.highlight ? 1.25 : 1.05])
               : 0;
-            const wordOpacity = isWordActive
-              ? interpolate(wordSpring, [0, 1], [0, 1])
-              : 0;
-
+            const wOpacity = isWordActive ? interpolate(wSpring, [0, 1], [0, 1]) : 0;
             const glow = word.color || scene.accentColor;
-            const isHighlighted = word.highlight;
-
-            // Split into individual letters for choreography
-            const letters = word.text.split("");
 
             return (
               <div
-                key={wordIdx}
+                key={wIdx}
                 style={{
                   position: "relative",
-                  display: "inline-flex",
-                  transform: `scale(${wordScale})`,
-                  opacity: wordOpacity,
-                  transformStyle: "preserve-3d",
+                  display: "inline-block",
+                  transform: `scale(${wScale})`,
+                  opacity: wOpacity,
                 }}
               >
-                {/* Chromatic Red/Magenta Dispersion Pass */}
-                {isHighlighted && (
-                  <div
+                {/* Chromatic Red Shadow (Alight Motion Glitch) */}
+                {word.highlight && (
+                  <span
                     style={{
                       position: "absolute",
-                      left: chromaticShift,
+                      left: chromaticOffset,
                       top: 0,
-                      display: "inline-flex",
+                      fontSize: 88,
+                      fontWeight: 900,
+                      letterSpacing: "-0.04em",
+                      color: "#f43f5e",
+                      opacity: 0.75,
+                      filter: "blur(1.5px)",
                       userSelect: "none",
                       pointerEvents: "none",
-                      opacity: 0.7,
-                      filter: "blur(2px)",
                     }}
                   >
-                    {letters.map((char, cIdx) => (
-                      <span
-                        key={cIdx}
-                        style={{
-                          fontSize: 88,
-                          fontWeight: 900,
-                          letterSpacing: "-0.04em",
-                          color: "#ff0055",
-                        }}
-                      >
-                        {char}
-                      </span>
-                    ))}
-                  </div>
+                    {word.text}
+                  </span>
                 )}
 
-                {/* Chromatic Cyan/Blue Dispersion Pass */}
-                {isHighlighted && (
-                  <div
+                {/* Chromatic Cyan Shadow */}
+                {word.highlight && (
+                  <span
                     style={{
                       position: "absolute",
-                      left: -chromaticShift,
+                      left: -chromaticOffset,
                       top: 0,
-                      display: "inline-flex",
+                      fontSize: 88,
+                      fontWeight: 900,
+                      letterSpacing: "-0.04em",
+                      color: "#38bdf8",
+                      opacity: 0.75,
+                      filter: "blur(1.5px)",
                       userSelect: "none",
                       pointerEvents: "none",
-                      opacity: 0.7,
-                      filter: "blur(2px)",
                     }}
                   >
-                    {letters.map((char, cIdx) => (
-                      <span
-                        key={cIdx}
-                        style={{
-                          fontSize: 88,
-                          fontWeight: 900,
-                          letterSpacing: "-0.04em",
-                          color: "#00ffff",
-                        }}
-                      >
-                        {char}
-                      </span>
-                    ))}
-                  </div>
+                    {word.text}
+                  </span>
                 )}
 
-                {/* Main Crisp Letter Matrix */}
-                <div style={{ display: "inline-flex", transformStyle: "preserve-3d" }}>
-                  {letters.map((char, cIdx) => {
-                    const charDelay = cIdx * 1.5;
-                    const charSpring = spring({
-                      frame: Math.max(0, wordDelayFrame - charDelay),
-                      fps,
-                      config: { damping: 9, mass: 0.25, stiffness: 340 },
-                    });
-                    const charY = interpolate(charSpring, [0, 1], [-25, 0]);
-                    const charRotZ = interpolate(charSpring, [0, 1], [(cIdx % 2 === 0 ? -15 : 15), 0]);
-
-                    return (
-                      <span
-                        key={cIdx}
-                        style={{
-                          display: "inline-block",
-                          transform: `translateY(${charY}px) rotateZ(${charRotZ}deg)`,
-                          fontSize: isHighlighted ? 90 : 74,
-                          fontWeight: 900,
-                          letterSpacing: "-0.04em",
-                          textTransform: "uppercase",
-                          color: isHighlighted ? "#ffffff" : "#cbd5e1",
-                          textShadow: isHighlighted
-                            ? `0 0 25px ${glow}, 0 0 50px ${glow}, 0 0 100px ${glow}`
-                            : "0 10px 35px rgba(0,0,0,0.9)",
-                          WebkitTextStroke: isHighlighted ? `2.5px ${glow}` : "none",
-                        }}
-                      >
-                        {char}
-                      </span>
-                    );
-                  })}
-                </div>
+                {/* Main Crisp Letter Layer */}
+                <span
+                  style={{
+                    position: "relative",
+                    fontSize: word.highlight ? 88 : 74,
+                    fontWeight: 900,
+                    letterSpacing: "-0.04em",
+                    textTransform: "uppercase",
+                    color: word.highlight ? "#ffffff" : "#cbd5e1",
+                    textShadow: word.highlight
+                      ? `0 0 25px ${glow}, 0 0 55px ${glow}, 0 0 110px ${glow}`
+                      : "0 10px 30px rgba(0,0,0,0.9)",
+                    WebkitTextStroke: word.highlight ? `2.5px ${glow}` : "none",
+                  }}
+                >
+                  {word.text}
+                </span>
               </div>
             );
           })}
@@ -404,49 +291,27 @@ export const SceneCard: React.FC<SceneCardProps> = ({ scene }) => {
         {/* Dynamic Energy Divider */}
         <div
           style={{
-            marginTop: 52,
+            marginTop: 44,
             display: "flex",
             alignItems: "center",
-            gap: 18,
+            gap: 16,
           }}
         >
-          <div
-            style={{
-              width: 100,
-              height: 3,
-              background: `linear-gradient(90deg, transparent, ${scene.accentColor})`,
-            }}
-          />
-          <div
-            style={{
-              width: 12,
-              height: 12,
-              borderRadius: "50%",
-              backgroundColor: scene.accentColor,
-              boxShadow: `0 0 20px ${scene.accentColor}`,
-            }}
-          />
-          <div
-            style={{
-              width: 100,
-              height: 3,
-              background: `linear-gradient(90deg, ${scene.accentColor}, transparent)`,
-            }}
-          />
+          <div style={{ width: 80, height: 3, background: `linear-gradient(90deg, transparent, ${scene.accentColor})` }} />
+          <div style={{ width: 10, height: 10, borderRadius: "50%", backgroundColor: scene.accentColor, boxShadow: `0 0 15px ${scene.accentColor}` }} />
+          <div style={{ width: 80, height: 3, background: `linear-gradient(90deg, ${scene.accentColor}, transparent)` }} />
         </div>
       </div>
 
-      {/* Rhythmic Bottom Audio Spectrum Visualizer */}
+      {/* Bottom Audio Spectrum Bars */}
       <div
         style={{
           position: "absolute",
-          bottom: 70,
+          bottom: 80,
           display: "flex",
           alignItems: "flex-end",
-          justifyContent: "center",
-          gap: 8,
-          zIndex: 25,
-          opacity: 0.85,
+          gap: 6,
+          zIndex: 35,
         }}
       >
         {eqBars.map((bar) => (
@@ -454,10 +319,10 @@ export const SceneCard: React.FC<SceneCardProps> = ({ scene }) => {
             key={bar.id}
             style={{
               width: 5,
-              height: bar.height,
+              height: bar.h,
               borderRadius: 3,
               background: `linear-gradient(to top, ${scene.accentColor} 0%, #ffffff 100%)`,
-              boxShadow: `0 0 12px ${scene.accentColor}88`,
+              boxShadow: `0 0 10px ${scene.accentColor}`,
             }}
           />
         ))}

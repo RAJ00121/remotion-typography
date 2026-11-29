@@ -5,17 +5,17 @@ import {
   Sequence,
   staticFile,
 } from "remotion";
-import { LYRIC_SCENES } from "./lyricsData";
+import { MUSHOKU_SCENES } from "./lyricsData";
 import { SceneCard } from "./SceneCard";
 
 export const TypographyAnimation: React.FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: "#020617" }}>
-      {/* Background Audio track (synced directly to the 30fps frames) */}
+      {/* Background Audio */}
       <Audio src={staticFile("audio.webm")} />
 
-      {/* Sequenced Scenes */}
-      {LYRIC_SCENES.map((scene) => (
+      {/* Sequenced Mushoku Tensei Scenes */}
+      {MUSHOKU_SCENES.map((scene) => (
         <Sequence
           key={scene.id}
           from={scene.startFrame}
