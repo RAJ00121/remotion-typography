@@ -4,6 +4,7 @@ export interface WordCue {
   endFrame: number;
   highlight?: boolean;
   color?: string;
+  scale?: number;
 }
 
 export interface LyricScene {
@@ -16,74 +17,97 @@ export interface LyricScene {
   words: WordCue[];
   characterTheme: "sylphiette" | "eris" | "roxy" | "rudeus";
   accentColor: string;
+  secondaryColor: string;
+  glowColor: string;
+  cameraShakeIntensity: number;
+  zoomDirection: "in" | "out" | "snap";
 }
 
-// 30 FPS Alight Motion Keyframe Choreography for Mushoku Tensei Emotional Edit
+// 30 FPS Alight Motion Keyframe Choreography for "HER SONG BY JVKE" - Mushoku Tensei
+// Exact 19 Seconds (570 Frames) matching the reference video audio
 export const MUSHOKU_SCENES: LyricScene[] = [
   {
-    id: "scene-1",
+    id: "scene-1-alive",
     startFrame: 0,
-    durationInFrames: 75,
-    primaryText: "SHE WAS MY WHOLE WORLD",
-    japaneseText: "彼女は私の全世界だった",
+    durationInFrames: 130, // 0.0s - 4.33s
+    primaryText: "WITH YOU, I'M ALIVE",
+    japaneseText: "あなたとなら、生きていける",
     subText: "MUSHOKU TENSEI // SYLPHIETTE",
-    words: [
-      { text: "SHE", startFrame: 5, endFrame: 22, highlight: true, color: "#4ade80" },
-      { text: "WAS", startFrame: 23, endFrame: 38 },
-      { text: "MY", startFrame: 39, endFrame: 50 },
-      { text: "WORLD", startFrame: 51, endFrame: 72, highlight: true, color: "#38bdf8" },
-    ],
     characterTheme: "sylphiette",
-    accentColor: "#4ade80",
+    accentColor: "#4ade80", // Sylphiette green
+    secondaryColor: "#a7f3d0",
+    glowColor: "rgba(74, 222, 128, 0.6)",
+    cameraShakeIntensity: 8,
+    zoomDirection: "in",
+    words: [
+      { text: "WITH", startFrame: 0, endFrame: 15 },
+      { text: "YOU,", startFrame: 16, endFrame: 35, highlight: true, color: "#4ade80" },
+      { text: "I'M", startFrame: 36, endFrame: 55 },
+      { text: "ALIVE", startFrame: 56, endFrame: 125, highlight: true, color: "#38bdf8", scale: 1.3 },
+    ],
   },
   {
-    id: "scene-2",
-    startFrame: 75,
-    durationInFrames: 80,
-    primaryText: "THROUGH ASHES AND STORM",
-    japaneseText: "灰と嵐を抜けて",
-    subText: "TELEPORTATION INCIDENT",
-    words: [
-      { text: "THROUGH", startFrame: 5, endFrame: 26 },
-      { text: "ASHES", startFrame: 27, endFrame: 52, highlight: true, color: "#f43f5e" },
-      { text: "AND", startFrame: 53, endFrame: 62 },
-      { text: "STORM", startFrame: 63, endFrame: 78, highlight: true, color: "#fb923c" },
-    ],
+    id: "scene-2-trust",
+    startFrame: 130,
+    durationInFrames: 95, // 4.33s - 7.5s
+    primaryText: "TRIED TO TRUST, BUT IT BURNED ME",
+    japaneseText: "信じようとしたが、身を焦がされた",
+    subText: "THE DEAD END // ERIS BOREAS",
     characterTheme: "eris",
-    accentColor: "#f43f5e",
+    accentColor: "#f43f5e", // Eris fiery crimson
+    secondaryColor: "#fbcfe8",
+    glowColor: "rgba(244, 63, 94, 0.7)",
+    cameraShakeIntensity: 14,
+    zoomDirection: "snap",
+    words: [
+      { text: "TRIED", startFrame: 0, endFrame: 16 },
+      { text: "TO", startFrame: 17, endFrame: 28 },
+      { text: "TRUST,", startFrame: 29, endFrame: 46, highlight: true, color: "#fb923c" },
+      { text: "BURNED", startFrame: 47, endFrame: 70, highlight: true, color: "#f43f5e", scale: 1.25 },
+      { text: "ME", startFrame: 71, endFrame: 90 },
+    ],
   },
   {
-    id: "scene-3",
-    startFrame: 155,
-    durationInFrames: 95,
-    primaryText: "I STILL HEAR HER VOICE",
-    japaneseText: "今も彼女の声が聞こえる",
-    subText: "MEMORIES OF FITTOA",
-    words: [
-      { text: "I STILL", startFrame: 6, endFrame: 28 },
-      { text: "HEAR", startFrame: 29, endFrame: 55, highlight: true, color: "#a855f7" },
-      { text: "HER", startFrame: 56, endFrame: 70 },
-      { text: "VOICE", startFrame: 71, endFrame: 92, highlight: true, color: "#ec4899" },
-    ],
+    id: "scene-3-slowly",
+    startFrame: 225,
+    durationInFrames: 120, // 7.5s - 11.5s
+    primaryText: "I DIDN'T KNOW WHAT I WAS LOOKING FOR",
+    japaneseText: "何を探していたのかすら分からなかった",
+    subText: "WATER GODDESS // ROXY MIGURDIA",
     characterTheme: "roxy",
-    accentColor: "#a855f7",
+    accentColor: "#a855f7", // Roxy mystic purple
+    secondaryColor: "#e9d5ff",
+    glowColor: "rgba(168, 85, 247, 0.7)",
+    cameraShakeIntensity: 10,
+    zoomDirection: "out",
+    words: [
+      { text: "I DIDN'T", startFrame: 0, endFrame: 25 },
+      { text: "KNOW", startFrame: 26, endFrame: 50 },
+      { text: "WHAT", startFrame: 51, endFrame: 68 },
+      { text: "LOOKING", startFrame: 69, endFrame: 92, highlight: true, color: "#c084fc" },
+      { text: "FOR", startFrame: 93, endFrame: 115, highlight: true, color: "#38bdf8" },
+    ],
   },
   {
-    id: "scene-4",
-    startFrame: 250,
-    durationInFrames: 110,
-    primaryText: "THIS SECOND CHANCE AT LIFE",
-    japaneseText: "この二度目の人生で",
-    subText: "RUDEUS GREYRAT",
-    words: [
-      { text: "THIS", startFrame: 5, endFrame: 25 },
-      { text: "SECOND", startFrame: 26, endFrame: 55, highlight: true, color: "#facc15" },
-      { text: "CHANCE", startFrame: 56, endFrame: 82, highlight: true, color: "#38bdf8" },
-      { text: "TO LOVE", startFrame: 83, endFrame: 105, highlight: true, color: "#10b981" },
-    ],
+    id: "scene-4-found-her",
+    startFrame: 345,
+    durationInFrames: 225, // 11.5s - 19.0s (Climax / Beat Drop)
+    primaryText: "'TIL I FOUND HER",
+    japaneseText: "彼女を見つけるまでは",
+    subText: "SECOND CHANCE // RUDEUS GREYRAT",
     characterTheme: "rudeus",
-    accentColor: "#38bdf8",
-  }
+    accentColor: "#38bdf8", // Rudeus mana sky blue & gold
+    secondaryColor: "#facc15",
+    glowColor: "rgba(56, 189, 248, 0.85)",
+    cameraShakeIntensity: 22,
+    zoomDirection: "snap",
+    words: [
+      { text: "'TIL", startFrame: 0, endFrame: 25, highlight: false },
+      { text: "I", startFrame: 26, endFrame: 55, highlight: false },
+      { text: "FOUND", startFrame: 56, endFrame: 95, highlight: true, color: "#facc15", scale: 1.35 },
+      { text: "HER.", startFrame: 96, endFrame: 215, highlight: true, color: "#38bdf8", scale: 1.5 },
+    ],
+  },
 ];
 
-export const TOTAL_DURATION_FRAMES = 360; // 12 seconds hyper-condensed viral edit
+export const TOTAL_DURATION_FRAMES = 570; // 19 seconds @ 30 FPS
